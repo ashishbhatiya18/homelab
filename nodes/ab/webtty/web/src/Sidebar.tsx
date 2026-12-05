@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api } from './api';
+import { ArtifactsPanel } from './ArtifactsPanel';
 import type { FsEntry, GitCommit, GitRepo, GitStatusResponse, SessionProfile } from './types';
 
+export type SidebarTab = 'files' | 'git' | 'artifacts';
+
 interface Props {
-  tab: 'files' | 'git';
-  onTabChange: (tab: 'files' | 'git') => void;
+  tab: SidebarTab;
+  onTabChange: (tab: SidebarTab) => void;
   workspaceRoot: string;
   onOpenFile: (path: string) => void;
   onOpenDiff: (repo: string, mode: 'unstaged' | 'staged' | 'all', file?: string) => void;
   onOpenCommitDiff: (repo: string, commit: string) => void;
   onLaunchInDir: (profile: SessionProfile, cwd: string) => void;
+  onOpenArtifact: (session: string, file: string, title: string) => void;
 }
 
 export function Sidebar({
@@ -20,6 +24,7 @@ export function Sidebar({
   onOpenDiff,
   onOpenCommitDiff,
   onLaunchInDir,
+  onOpenArtifact,
 }: Props) {
   // File explorer state
   const [expanded, setExpanded] = useState<Record<string, FsEntry[]>>({});
@@ -139,9 +144,14 @@ export function Sidebar({
         <button class={tab === 'git' ? 'active' : ''} onClick={() => onTabChange('git')}>
           Git Diff
         </button>
+        <button class={tab === 'artifacts' ? 'active' : ''} onClick={() => onTabChange('artifacts')}>
+          Artifacts
+        </button>
       </div>
 
-      {tab === 'files' ? (
+      {tab === 'artifacts' ? (
+        <ArtifactsPanel active={tab === 'artifacts'} onOpen={onOpenArtifact} />
+      ) : tab === 'files' ? (
         <div class="sidebar-body">
           <div class="sidebar-header">
             <span class="muted" title={workspaceRoot}>{workspaceRoot || '/workspace'}</span>

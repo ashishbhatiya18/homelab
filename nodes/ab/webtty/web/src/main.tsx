@@ -8,7 +8,7 @@ import './styles.css';
 import { api } from './api';
 import type { ServerConfig, SessionInfo, SessionProfile } from './types';
 import { TerminalPane } from './TerminalPane';
-import { Sidebar } from './Sidebar';
+import { Sidebar, type SidebarTab } from './Sidebar';
 import { ViewerPane, type ViewerTarget } from './ViewerPane';
 import { OAuthModal } from './OAuthModal';
 
@@ -22,7 +22,7 @@ function App() {
   const [activeId, setActiveId] = useState<string>('');
   const [status, setStatus] = useState<'connecting' | 'connected' | 'reconnecting' | 'disconnected'>('connecting');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState<'files' | 'git'>('files');
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('files');
   const [viewerTarget, setViewerTarget] = useState<ViewerTarget>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -123,7 +123,7 @@ function App() {
 
         <div class="topbar-right">
           <button onClick={() => setSidebarOpen((v) => !v)}>
-            {sidebarOpen ? 'Hide Panel' : 'Files / Git'}
+            {sidebarOpen ? 'Hide Panel' : 'Files / Git / Artifacts'}
           </button>
           <button onClick={() => setSearchOpen((v) => !v)}>Search</button>
           <button onClick={() => actionsRef.current[activeId]?.copyScreen()}>Copy Screen</button>
@@ -174,6 +174,9 @@ function App() {
             onOpenDiff={(repo, mode, file) => setViewerTarget({ kind: 'diff', repo, mode, file })}
             onOpenCommitDiff={(repo, commit) => setViewerTarget({ kind: 'commit', repo, commit })}
             onLaunchInDir={(profile, cwd) => void launchSession(profile, cwd)}
+            onOpenArtifact={(session, file, title) =>
+              setViewerTarget({ kind: 'artifact', session, file, title })
+            }
           />
         )}
 

@@ -7,6 +7,7 @@ import type {
   ServerConfig,
   SessionInfo,
   SessionProfile,
+  ShareSession,
 } from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -66,6 +67,12 @@ export const api = {
     requestJson<{ diff: string }>(
       `/api/git/show?repo=${encodeURIComponent(repo)}&commit=${encodeURIComponent(commit)}`,
     ),
+
+  listShareSessions: () =>
+    requestJson<{ sessions: ShareSession[] }>('/share/api/sessions').then((r) => r.sessions),
+
+  getShareSession: (id: string) =>
+    requestJson<ShareSession>(`/share/api/s/${encodeURIComponent(id)}`),
 
   relayOAuth: (url: string) =>
     requestJson<{ status: number; body: string }>('/api/oauth/relay', {

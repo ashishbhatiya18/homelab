@@ -2,11 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { html as diff2html } from 'diff2html';
 import hljs from 'highlight.js';
 import { api } from './api';
+import { copyText, shareLink } from './ArtifactsPanel';
 
 export type ViewerTarget =
   | { kind: 'file'; path: string }
   | { kind: 'diff'; repo: string; mode: 'unstaged' | 'staged' | 'all'; file?: string }
   | { kind: 'commit'; repo: string; commit: string }
+  | { kind: 'artifact'; session: string; file: string; title: string }
   | null;
 
 interface Props {
@@ -26,8 +28,10 @@ export function ViewerPane({ target, allowWrite, onClose }: Props) {
   const [sideBySide, setSideBySide] = useState(false);
   const [rawDiff, setRawDiff] = useState<string>('');
 
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
-    if (!target) return;
+    if (!target || target.kind === 'artifact') return;
     setError(null);
     setEditing(false);
     setLoading(true);
@@ -63,7 +67,7 @@ export function ViewerPane({ target, allowWrite, onClose }: Props) {
   }, [target]);
 
   useEffect(() => {
-    if (!target || target.kind === 'file') return;
+    if (!target || target.kind === 'file' || target.kind === 'artifact') return;
     if (!rawDiff.trim()) {
       setDiffHtml('<div class="muted pad">No diff output.</div>');
       return;
@@ -77,6 +81,38 @@ export function ViewerPane({ target, allowWrite, onClose }: Props) {
   }, [rawDiff, sideBySide, target]);
 
   if (!target) return null;
+
+  if (target.kind === 'artifact') {
+    // The share viewer renders it (markdown, sandboxed HTML, chat…) in its
+    // chrome-less embed mode; the link copied here opens the full viewer.
+    const link = shareLink(target.session, target.file);
+    return (
+      <section class="viewer-pane">
+        <div class="viewer-header">
+          <span class="viewer-title" title={`${target.title} — ${link}`}>{target.title}</span>
+          <div class="viewer-actions">
+            <button
+              onClick={async () => {
+                if (await copyText(link)) {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                }
+              }}
+            >
+              {copied ? 'Copied ✓' : 'Copy link'}
+            </button>
+            <button onClick={() => window.open(link, '_blank', 'noopener')}>Open ↗</button>
+            <button onClick={onClose}>&times;</button>
+          </div>
+        </div>
+        <iframe
+          class="artifact-frame"
+          src={`/share/s/${target.session}?embed=1#${encodeURIComponent(target.file)}`}
+          title={target.title}
+        />
+      </section>
+    );
+  }
 
   const title =
     target.kind === 'file'

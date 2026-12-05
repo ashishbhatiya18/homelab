@@ -2,7 +2,9 @@ mod config;
 mod fs_api;
 mod git_api;
 mod oauth_api;
+mod provision;
 mod pty;
+mod share_api;
 mod ssh;
 
 use axum::body::Body;
@@ -81,8 +83,10 @@ async fn main() -> anyhow::Result<()> {
     };
     let oauth_state = OAuthState {
         cfg: cfg.clone(),
-        ssh,
+        ssh: ssh.clone(),
     };
+    let share_state = share_api::ShareState::new(cfg.clone(), ssh);
+    provision::spawn(share_state.clone());
 
     let fs_routes = Router::new()
         .route("/list", get(fs_api::list_dir))
@@ -102,6 +106,15 @@ async fn main() -> anyhow::Result<()> {
         .route("/relay", post(oauth_api::relay))
         .with_state(oauth_state);
 
+    let share_routes = Router::new()
+        .route("/", get(serve_share_shell))
+        .route("/s/{id}", get(serve_share_shell))
+        .route("/api/sessions", get(share_api::api_sessions))
+        .route("/api/s/{id}", get(share_api::api_session))
+        .route("/api/s/{id}/chat", get(share_api::api_chat))
+        .route("/raw/{id}/{file}", get(share_api::raw))
+        .with_state(share_state);
+
     let app = Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/config", get(get_config))
@@ -112,6 +125,7 @@ async fn main() -> anyhow::Result<()> {
         .nest("/api/fs", fs_routes)
         .nest("/api/git", git_routes)
         .nest("/api/oauth", oauth_routes)
+        .nest("/share", share_routes)
         .fallback(serve_static)
         .layer(middleware::from_fn(security_headers));
 
@@ -126,15 +140,21 @@ async fn security_headers(req: Request<Body>, next: Next) -> Response {
     let mut res = next.run(req).await;
     let headers = res.headers_mut();
     headers.insert("X-Content-Type-Options", HeaderValue::from_static("nosniff"));
-    headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
     headers.insert("Referrer-Policy", HeaderValue::from_static("no-referrer"));
     headers.insert("Cache-Control", HeaderValue::from_static("no-store"));
-    headers.insert(
-        "Content-Security-Policy",
-        HeaderValue::from_static(
-            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss: ws:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-        ),
-    );
+    // Handlers that need other framing rules (the share viewer, sandboxed
+    // published files) set their own; everything else gets the strict ones.
+    if !headers.contains_key("X-Frame-Options") {
+        headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
+    }
+    if !headers.contains_key(header::CONTENT_SECURITY_POLICY) {
+        headers.insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(
+                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss: ws:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            ),
+        );
+    }
     res
 }
 
@@ -143,7 +163,24 @@ async fn get_config(State(st): State<AppState>) -> Json<serde_json::Value> {
         "workspaceRoot": st.cfg.workspace_root,
         "allowFileWrite": st.cfg.allow_file_write,
         "allowOAuthRelay": st.cfg.allow_oauth_relay,
+        "shareBaseUrl": st.cfg.share_base_url,
     }))
+}
+
+/// The share viewer page: may be framed by the workspace itself (the
+/// Artifacts panel embeds it), and may frame sandboxed /share/raw files.
+async fn serve_share_shell() -> Response {
+    match Assets::get("share.html") {
+        Some(file) => {
+            let mut res = Response::new(Body::from(file.data.into_owned()));
+            let h = res.headers_mut();
+            h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+            h.insert(header::CONTENT_SECURITY_POLICY, share_api::shell_csp());
+            h.insert("X-Frame-Options", HeaderValue::from_static("SAMEORIGIN"));
+            res
+        }
+        None => (StatusCode::INTERNAL_SERVER_ERROR, "share viewer missing").into_response(),
+    }
 }
 
 async fn list_sessions(State(st): State<AppState>) -> Json<Vec<pty::SessionInfo>> {

@@ -17,6 +17,9 @@ pub struct AppConfig {
     pub allowed_origins: Vec<String>,
     pub allow_file_write: bool,
     pub allow_oauth_relay: bool,
+    pub share_base_url: String,
+    pub share_dir: Option<String>,
+    pub claude_projects_dir: Option<String>,
 }
 
 impl AppConfig {
@@ -47,6 +50,13 @@ impl AppConfig {
             .collect();
         let allow_file_write = env_bool("ALLOW_FILE_WRITE", false);
         let allow_oauth_relay = env_bool("ALLOW_OAUTH_RELAY", true);
+        let share_base_url = env::var("SHARE_BASE_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "https://term2.ab18.in/share".to_string());
+        let share_dir = env_path("SHARE_DIR");
+        let claude_projects_dir = env_path("CLAUDE_PROJECTS_DIR");
 
         Ok(Self {
             port,
@@ -62,6 +72,9 @@ impl AppConfig {
             allowed_origins,
             allow_file_write,
             allow_oauth_relay,
+            share_base_url,
+            share_dir,
+            claude_projects_dir,
         })
     }
 }
@@ -84,4 +97,11 @@ fn env_bool(key: &str, default: bool) -> bool {
         Ok(val) => matches!(val.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"),
         Err(_) => default,
     }
+}
+
+fn env_path(key: &str) -> Option<String> {
+    env::var(key)
+        .ok()
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
 }

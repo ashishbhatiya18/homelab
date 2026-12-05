@@ -60,4 +60,24 @@ export interface ServerConfig {
   workspaceRoot: string;
   allowFileWrite: boolean;
   allowOAuthRelay: boolean;
+  shareBaseUrl?: string;
+}
+
+export interface ShareDoc {
+  file: string;
+  title: string;
+  type: 'markdown' | 'html' | 'image' | 'pdf' | 'code' | 'text' | 'other';
+  size: number;
+  mtime: string;
+}
+
+export interface ShareSession {
+  id: string;
+  title: string;
+  cwd: string | null;
+  startedAt: string | null;
+  updatedAt: string;
+  hasTranscript: boolean;
+  docCount: number;
+  docs?: ShareDoc[];
 }
