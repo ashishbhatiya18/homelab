@@ -37,7 +37,7 @@ fi
 
 install -d -m 0700 -o 1000 -g 1000 "${SECRET_DIR}"
 if [[ ! -f "${SECRET_KEY}" ]]; then
-  ssh-keygen -t ed25519 -N "" -C "webtty@term2.ab18.in" -f "${SECRET_KEY}"
+  ssh-keygen -t ed25519 -N "" -C "webtty@term.ab18.in" -f "${SECRET_KEY}"
   chown 1000:1000 "${SECRET_KEY}" "${SECRET_KEY}.pub"
   chmod 0600 "${SECRET_KEY}"
 fi

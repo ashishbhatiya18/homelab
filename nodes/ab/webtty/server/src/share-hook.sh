@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code SessionStart hook for term2.ab18.in, installed and kept up to
+# Claude Code SessionStart hook for term.ab18.in, installed and kept up to
 # date by the webtty server on every start (nodes/ab/webtty/server/src/
 # share-hook.sh in the homelab repo): local edits are overwritten.
 #
@@ -44,7 +44,7 @@ Share space for this session:
 - Viewer URL: @URL@
 - Link to a single document: @URL@#<file-name>
 
-This terminal runs in a browser at term2.ab18.in, where long output is hard to read and copy. Files in the share directory appear in the "Artifacts" tab of the workspace's left panel and on the viewer URL above, next to this session's chat history. The link opens for anyone the user shares it with who can sign in to ab18.in.
+This terminal runs in a browser at term.ab18.in, where long output is hard to read and copy. Files in the share directory appear in the "Artifacts" tab of the workspace's left panel and on the viewer URL above, next to this session's chat history. The link opens for anyone the user shares it with who can sign in to ab18.in.
 
 When to publish: write a file to the share directory instead of printing in the terminal when the output is
 - a design, plan, proposal, report, review, write-up, summary or explanation longer than ~40 lines

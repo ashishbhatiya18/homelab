@@ -54,7 +54,7 @@ impl AppConfig {
             .ok()
             .map(|s| s.trim().trim_end_matches('/').to_string())
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "https://term2.ab18.in/share".to_string());
+            .unwrap_or_else(|| "https://term.ab18.in/share".to_string());
         let share_dir = env_path("SHARE_DIR");
         let claude_projects_dir = env_path("CLAUDE_PROJECTS_DIR");
 

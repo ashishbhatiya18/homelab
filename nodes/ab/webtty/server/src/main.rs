@@ -345,8 +345,8 @@ mod tests {
     #[test]
     fn validates_same_host_and_explicit_origins() {
         let mut h = HeaderMap::new();
-        h.insert(header::HOST, HeaderValue::from_static("term2.ab18.in"));
-        h.insert(header::ORIGIN, HeaderValue::from_static("https://term2.ab18.in"));
+        h.insert(header::HOST, HeaderValue::from_static("term.ab18.in"));
+        h.insert(header::ORIGIN, HeaderValue::from_static("https://term.ab18.in"));
         assert!(is_allowed_origin(&h, &[]));
 
         h.insert(header::ORIGIN, HeaderValue::from_static("null"));

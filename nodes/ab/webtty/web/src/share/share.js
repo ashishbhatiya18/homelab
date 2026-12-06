@@ -1,4 +1,4 @@
-// Share viewer (term2.ab18.in/share): ported from the claudecode stack's
+// Share viewer (term.ab18.in/share): ported from the claudecode stack's
 // public/share/share.js so both terminals share links the same way. With
 // ?embed it drops its own chrome, for the workspace's Artifacts panel.
 import { marked } from 'marked';
