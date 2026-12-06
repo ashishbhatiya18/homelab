@@ -102,7 +102,6 @@ endpoints:
   - {name: backup (kopia), group: ab, url: "https://backup.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}
   - {name: sync (syncthing), group: ab, url: "https://sync.ab18.in/", interval: 5m, conditions: ["[STATUS] == 200"], alerts: [{type: ntfy}]}
   - {name: files (filebrowser), group: ab, url: "https://files.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}
-  - {name: esphome, group: ab, url: "https://esphome.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}
   - {name: treasuredash, group: ab, url: "https://treasuredash.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}
   - {name: code (code-server), group: ab, url: "https://code.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}
   - {name: term (webtty), group: ab, url: "https://term.ab18.in/", interval: 5m, conditions: ["[STATUS] == 401"], alerts: [{type: ntfy}]}

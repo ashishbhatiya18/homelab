@@ -18,8 +18,6 @@ nodes/**/syncthing/config/syncthing/
 nodes/**/syncthing/config/config.xml.v0
 nodes/**/syncthing/config/syncthing.lock
 
-# ESPHome (contains WiFi PSKs and device API keys)
-nodes/**/config/esphome/
 
 # Firefox profile (contains private keys in ssl/)
 nodes/**/config/firefox/

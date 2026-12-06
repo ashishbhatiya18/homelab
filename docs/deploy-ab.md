@@ -13,7 +13,7 @@
 | `treasuredash` | treasuredash | `treasuredash.env` |
 | `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `homeautomation`, `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `codeserver`, `ntfy` | | — |
+| `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `codeserver`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
 rules are in [secrets.md](secrets.md).
@@ -38,7 +38,6 @@ Tunnel name: `ab18-localstack` · Public ingress is declared in `cloud/tunnels/a
 | Subdomain | Service |
 |---|---|
 | `backup.ab18.in` | kopia |
-| `esphome.ab18.in` | esphome |
 | `files.ab18.in` | filebrowser |
 | `jelly.ab18.in` | jellyfin |
 | `proxy.ab18.in` | traefik dashboard |
@@ -273,7 +272,6 @@ postgres, redis
 immich-server, immich_machine_learning
 kopia
 vaultwarden
-esphome
 syncthing
 filebrowser
 jellyfin
@@ -294,6 +292,5 @@ rustpad
 | cloudflared `tunnel not found` | Wrong token in `secrets/network/cloudflared_tunnel_token` | Re-fetch with `cloudflared tunnel token ab18-localstack` and restart cloudflared |
 | Immich fails to connect to DB | Password mismatch | `immich/db_url` must match `data/postgres_password` |
 | Vaultwarden fails to connect to DB | `DATABASE_URL` password mismatch | Must match password used in `CREATE ROLE vaultwarden` |
-| ESPHome config missing | `/home/dietpi/localstack/data/esphome/` not restored | Restore from backup (kopia) |
 | Syncthing won't start | `/home/dietpi/localstack/data/syncthing/` not present | Restore from backup (kopia); an empty dir is seeded from `config.xml.template` |
 | Agent not deploying a stack | Syntax error in compose | `docker compose -f nodes/ab/<stack>/compose.yaml config` |
