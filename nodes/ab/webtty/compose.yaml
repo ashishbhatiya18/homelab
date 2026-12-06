@@ -2,7 +2,7 @@ services:
   webtty:
     # Built by .github/workflows/build-webtty.yml from this directory
     # (FROM scratch static Rust binary connecting via SSH to a locked-down
-    # host user on node ab). Canary deployment at term2.ab18.in.
+    # host user on node ab). Served at term.ab18.in.
     image: ghcr.io/ashishbhatiya18/webtty:latest
     container_name: webtty
     restart: always
@@ -37,9 +37,9 @@ services:
       - network-layer
     labels:
       - traefik.enable=true
-      - traefik.http.routers.term2.rule=Host(`term2.ab18.in`)
-      - traefik.http.routers.term2.middlewares=auth
-      - traefik.http.services.term2.loadbalancer.server.port=7681
+      - traefik.http.routers.term.rule=Host(`term.ab18.in`)
+      - traefik.http.routers.term.middlewares=auth
+      - traefik.http.services.term.loadbalancer.server.port=7681
 
 networks:
   network-layer:

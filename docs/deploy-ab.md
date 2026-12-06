@@ -11,8 +11,9 @@
 | `localstack` | heartbeat | `localstack/hc_ping_url` |
 | `vaultwarden` | vaultwarden | `vaultwarden/{admin_token,database_url,authelia_client_secret}` |
 | `treasuredash` | treasuredash | `treasuredash.env` |
+| `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `homeautomation`, `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `codeserver`, `claudecode`, `ntfy` | | — |
+| `homeautomation`, `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `codeserver`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
 rules are in [secrets.md](secrets.md).

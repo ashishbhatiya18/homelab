@@ -1,4 +1,4 @@
-# webtty (Canary at `term2.ab18.in`)
+# webtty (`term.ab18.in`)
 
 A `FROM scratch` Rust WebTTY workspace (`axum` + `russh` + `russh-sftp` + embedded `@xterm/xterm` / `diff2html` UI) that connects over SSH to a restricted `webtty` user on node `ab`.
 
