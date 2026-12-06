@@ -13,7 +13,7 @@
 | `treasuredash` | treasuredash | `treasuredash.env` |
 | `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `codeserver`, `ntfy` | | — |
+| `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
 rules are in [secrets.md](secrets.md).

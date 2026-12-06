@@ -19,7 +19,6 @@ defaults:
     httpHostHeader: '{host}'
     originServerName: '{host}'
 ingress:
-  - code.ab18.in
   - draw.ab18.in
   - id.ab18.in
   - pad.ab18.in
