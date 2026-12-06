@@ -184,19 +184,12 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 		return sum, err
 	}
 	st := LoadState(x.StatePath)
-	var todo []Asset
-	for _, a := range assets {
-		if _, seen := st[a.ID]; seen {
-			continue
+	todo, small := x.queue(assets, st)
+	sum.Skipped = len(small)
+	if !dry {
+		for _, a := range small {
+			st[a.ID] = Entry{Result: "skipped", Note: fmt.Sprintf("%.1f Mbps", a.Mbps()), Path: a.Path, At: time.Now()}
 		}
-		if m := a.Mbps(); m > 0 && m < x.Cfg.MinMbps {
-			if !dry {
-				st[a.ID] = Entry{Result: "skipped", Note: fmt.Sprintf("%.1f Mbps", m), Path: a.Path, At: time.Now()}
-			}
-			sum.Skipped++
-			continue
-		}
-		todo = append(todo, a)
 	}
 	if dry {
 		var total int64
@@ -267,6 +260,35 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 		}
 	}
 	return sum, nil
+}
+
+// queue splits the candidates not in st into the videos to treat and those
+// already small enough to skip.
+func (x *Runner) queue(assets []Asset, st State) (todo, small []Asset) {
+	for _, a := range assets {
+		if _, seen := st[a.ID]; seen {
+			continue
+		}
+		if m := a.Mbps(); m > 0 && m < x.Cfg.MinMbps {
+			small = append(small, a)
+			continue
+		}
+		todo = append(todo, a)
+	}
+	return todo, small
+}
+
+// Pending counts the videos a run would still treat, and their total size.
+func (x *Runner) Pending(ctx context.Context) (n int, size int64, err error) {
+	assets, err := x.Candidates(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	todo, _ := x.queue(assets, LoadState(x.StatePath))
+	for _, a := range todo {
+		size += a.Size
+	}
+	return len(todo), size, nil
 }
 
 func failed(err error) Entry { return Entry{Result: "failed", Note: err.Error()} }

@@ -87,3 +87,26 @@ func TestEncodeArgs(t *testing.T) {
 		t.Errorf("8-bit source must stay 8-bit: %v", b)
 	}
 }
+
+func TestQueue(t *testing.T) {
+	x := &Runner{Cfg: homecfg.Immich{MinMbps: 4}}
+	assets := []Asset{
+		{ID: "seen", Size: 100e6, DurationMS: 10e3},
+		{ID: "big", Size: 100e6, DurationMS: 10e3}, // 80 Mbps
+		{ID: "small", Size: 1e6, DurationMS: 10e3}, // 0.8 Mbps
+		{ID: "unknown", Size: 1e6},                 // no duration: treated
+	}
+	todo, small := x.queue(assets, State{"seen": {}})
+	ids := func(as []Asset) (s []string) {
+		for _, a := range as {
+			s = append(s, a.ID)
+		}
+		return
+	}
+	if got := ids(todo); !slices.Equal(got, []string{"big", "unknown"}) {
+		t.Errorf("todo = %v", got)
+	}
+	if got := ids(small); !slices.Equal(got, []string{"small"}) {
+		t.Errorf("small = %v", got)
+	}
+}

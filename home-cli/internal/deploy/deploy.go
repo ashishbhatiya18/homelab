@@ -339,6 +339,8 @@ rsync -a --checksum --inplace "$new/" "$live/"
 if [ -n "$old" ] && [ -d "$old" ]; then
   comm -23 <(cd "$old" && find . -type f | sort) <(cd "$new" && find . -type f | sort) |
     while IFS= read -r f; do rm -f "$live/$f"; echo "removed ${f#./}"; done
+  # Folders left empty, e.g. a removed stack's (node.sh down needs only its name).
+  find "$live" -mindepth 1 -type d -empty -delete
 fi
 `
 

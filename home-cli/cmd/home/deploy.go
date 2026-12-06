@@ -358,7 +358,7 @@ func (a *app) jobsCmd(ctx context.Context, args []string) error {
 		"check":   "daily after " + a.cfg.Checks.DailyAt,
 		"cleanup": "daily after " + a.cfg.Checks.DailyAt,
 		"deploy":  "every 5 min, when a new bundle exists",
-		"videos":  "daily after immich.run_at, on AC power (needs immich: in config.yaml)",
+		"videos":  "daily after immich.run_at, on AC power; daily queue reminder (needs immich: in config.yaml)",
 	}
 	lastRun := map[string]string{
 		"backup":  "see `home br status`",

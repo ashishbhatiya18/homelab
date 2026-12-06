@@ -135,6 +135,9 @@ func (a *app) videosJob(ctx context.Context, force bool) error {
 		return ""
 	}
 	due := homecfg.Checks{DailyAt: x.Cfg.RunAt}.DueSince(time.Now())
+	if !force && loadJobs()["videos-reminder"].Last.Before(due) && a.r.Reachable(ctx, x.Cfg.DBNode) {
+		videosReminder(ctx, x)
+	}
 	if !force && !loadJobs()["videos"].Last.Before(due) {
 		return nil
 	}
@@ -164,6 +167,29 @@ func (a *app) videosJob(ctx context.Context, force bool) error {
 	}
 	saveJob("videos", sum.String())
 	return nil
+}
+
+// videosReminder sends the daily queue reminder: whatever the power state, so
+// a queue stuck behind a Mac on battery still shows up.
+func videosReminder(ctx context.Context, x *immich.Runner) {
+	n, size, err := x.Pending(ctx)
+	if err != nil {
+		log.Printf("videos reminder: %v", err)
+		return // retried next hour
+	}
+	var done int
+	var saved int64
+	for _, e := range immich.LoadState(x.StatePath) {
+		if e.Result == "done" {
+			done++
+			saved += e.From - e.To
+		}
+	}
+	msg := fmt.Sprintf("%d videos pending (%s); %d treated so far, saved %s", n, immich.Human(size), done, immich.Human(saved))
+	if n > 0 {
+		notify.Send("home: Immich videos queue", msg)
+	}
+	saveJob("videos-reminder", msg)
 }
 
 func onBattery() bool {
