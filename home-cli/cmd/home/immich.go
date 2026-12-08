@@ -108,7 +108,7 @@ func immichStatus() error {
 	}
 	sort.Strings(failed)
 	if len(failed) > 0 {
-		fmt.Printf("failed: %d (not retried; remove the entry from %s to retry)\n", len(failed), immichStatePath())
+		fmt.Printf("failed: %d (retried on later runs up to 3 tries; remove the entry from %s to retry sooner)\n", len(failed), immichStatePath())
 		for _, f := range failed {
 			fmt.Println("  " + f)
 		}

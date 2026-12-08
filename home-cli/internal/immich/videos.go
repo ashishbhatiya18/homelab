@@ -49,8 +49,9 @@ func (a Asset) Mbps() float64 {
 	return float64(a.Size*8) / float64(a.DurationMS) / 1000
 }
 
-// Entry is what happened to an asset; treated, skipped and failed assets
-// are not tried again (delete the state file entry to retry one).
+// Entry is what happened to an asset; treated and skipped assets are not
+// tried again (delete the state file entry to retry one), failed ones are
+// retried on later runs until they have failed maxTries times.
 type Entry struct {
 	Result string    `json:"result"` // done, skipped, failed
 	Note   string    `json:"note,omitempty"`
@@ -58,7 +59,11 @@ type Entry struct {
 	From   int64     `json:"from,omitempty"`
 	To     int64     `json:"to,omitempty"`
 	At     time.Time `json:"at"`
+	Tries  int       `json:"tries,omitempty"` // failed attempts so far
 }
+
+// maxTries bounds retries so a video that always fails can't hold the head of the queue.
+const maxTries = 3
 
 type State map[string]Entry
 
@@ -242,6 +247,9 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 			break
 		}
 		e.Path, e.At = a.Path, time.Now()
+		if e.Result == "failed" {
+			e.Tries = st[a.ID].Tries + 1
+		}
 		st[a.ID] = e
 		if err := st.Save(x.StatePath); err != nil {
 			return sum, err
@@ -262,11 +270,11 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 	return sum, nil
 }
 
-// queue splits the candidates not in st into the videos to treat and those
+// queue splits the candidates not yet settled in st into the videos to treat and those
 // already small enough to skip.
 func (x *Runner) queue(assets []Asset, st State) (todo, small []Asset) {
 	for _, a := range assets {
-		if _, seen := st[a.ID]; seen {
+		if e, seen := st[a.ID]; seen && (e.Result != "failed" || e.Tries >= maxTries) {
 			continue
 		}
 		if m := a.Mbps(); m > 0 && m < x.Cfg.MinMbps {
