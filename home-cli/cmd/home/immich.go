@@ -119,10 +119,10 @@ func immichStatus() error {
 	return nil
 }
 
-// videosJob treats every untreated video once a day after immich.run_at
-// (missed runs catch up), only while the Mac is on AC power: encoding keeps
-// the CPU busy, so unplugging stops the run (the current encode too) and the
-// hourly service resumes it once the Mac is charging again.
+// videosJob treats the untreated videos whenever the Mac is on AC power (the
+// service checks every 5 minutes): encoding keeps the CPU busy, so unplugging
+// stops the run (the current encode too) and it resumes once the Mac is
+// charging again. The queue reminder goes out once a day after immich.run_at.
 func (a *app) videosJob(ctx context.Context, force bool) error {
 	if a.cfg.Immich == nil {
 		return nil
@@ -137,9 +137,6 @@ func (a *app) videosJob(ctx context.Context, force bool) error {
 	due := homecfg.Checks{DailyAt: x.Cfg.RunAt}.DueSince(time.Now())
 	if !force && loadJobs()["videos-reminder"].Last.Before(due) && a.r.Reachable(ctx, x.Cfg.DBNode) {
 		videosReminder(ctx, x)
-	}
-	if !force && !loadJobs()["videos"].Last.Before(due) {
-		return nil
 	}
 	if !force && onBattery() {
 		return nil // try again next run
@@ -160,9 +157,10 @@ func (a *app) videosJob(ctx context.Context, force bool) error {
 	}
 	log.Printf("videos: %s", sum)
 	if sum.Resume {
-		return nil // not a full run: still due, resumes next hour
+		return nil // interrupted: resumes on the next run
 	}
-	if sum.Done > 0 || len(sum.Failed) > 0 || sum.Stopped != "" {
+	// Runs every 5 minutes on AC: a run that only repeats the last stop (low disk) stays quiet.
+	if sum.Done > 0 || len(sum.Failed) > 0 || (sum.Stopped != "" && sum.String() != loadJobs()["videos"].Result) {
 		notify.Send("home: Immich videos", sum.String())
 	}
 	saveJob("videos", sum.String())

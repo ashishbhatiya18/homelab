@@ -59,7 +59,7 @@ type Immich struct {
 	// for KeepDays before they are deleted; 0 deletes them at once.
 	OriginalsDir string `yaml:"originals_dir,omitempty"` // <files_dir>/../immich-originals
 	KeepDays     *int   `yaml:"keep_days,omitempty"`     // 7
-	RunAt        string `yaml:"run_at,omitempty"`        // 02:00, daily (catches up after sleep)
+	RunAt        string `yaml:"run_at,omitempty"`        // 02:00, daily queue reminder (catches up after sleep)
 	CRF          int    `yaml:"crf,omitempty"`           // 26
 	Preset       string `yaml:"preset,omitempty"`        // medium
 	// Videos under MinMbps, or whose re-encode saves less than MinSaving,

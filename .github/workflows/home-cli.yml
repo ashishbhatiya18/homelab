@@ -203,7 +203,7 @@ jobs:
           job check 900 "daily node and update check with a notification"
           job cleanup 3600 "daily pruning of unused images and caches on every node"
           job deploy 300 "deploys new node bundles with health checks and rollback"
-          job videos 3600 "daily re-encoding of Immich videos to save disk space" ffmpeg
+          job videos 300 "re-encoding of Immich videos while charging, to save disk space" ffmpeg
 
           cd tap
           if [ -z "$(git status --porcelain)" ]; then

@@ -192,7 +192,7 @@ restoring without `home`, e.g. after losing your Mac.
 ## Immich videos — `home immich`
 
 Immich keeps every original as uploaded, and phone video is large (iPhone HEVC
-is ~10 Mbps). `home immich compress` (and the daily `home-videos` job) shrinks
+is ~10 Mbps). `home immich compress` (and the `home-videos` job, whenever the Mac is charging) shrinks
 each untreated video on the Mac, where x265 is fast, typically by 70–80%:
 
 1. fetch the original over SSH and check it against Immich's checksum;
@@ -240,7 +240,7 @@ now, and `brew services list` shows them like any other service. Each logs to
 | `home-check` | 15 min | **Node check** once a day after `checks.daily_at`: one summary — `ab: 13 apt updates · cd: reboot required · stack updates: network` — or "all nodes healthy" |
 | `home-cleanup` | 1 h | **Pruning** once a day: what is re-created on demand — dangling/unused images, build cache, apt cache and rollback images older than 30 days. Never logs or the journal |
 | `home-deploy` | 5 min | **Deploys** a new bundle to nodes that already run one, with the same health check and rollback as `home deploy`; notifies on every deploy and failure (a release waiting for `home secret migrate` once). A node's first deploy is always manual |
-| `home-videos` | 1 h | **Immich videos** once a day after `immich.run_at`, only while the Mac is charging: re-encodes every untreated video (see below). Unplugging stops it, even mid-encode (that video is retried), and it resumes within the hour once plugged in again; notifies what a finished run saved and anything that failed |
+| `home-videos` | 5 min | **Immich videos** whenever the Mac is charging: re-encodes every untreated video (see below). Unplugging stops it, even mid-encode (that video is retried), and it resumes within 5 minutes of plugging in again; notifies what it saved and anything that failed, and once a day after `immich.run_at` how many videos are still queued |
 
 (Homebrew allows one service per formula, so each job is a small companion
 formula in the tap that runs `home jobs run <job> --if-due`.)
