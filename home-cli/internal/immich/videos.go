@@ -41,7 +41,8 @@ type Asset struct {
 	Size, DurationMS          int64
 }
 
-// Mbps is the bitrate from Immich's record; 0 when unknown.
+// Mbps is the bitrate from Immich's record (for listing only: Immich's
+// duration can be wrong); 0 when unknown.
 func (a Asset) Mbps() float64 {
 	if a.Size <= 0 || a.DurationMS <= 0 {
 		return 0
@@ -189,13 +190,7 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 		return sum, err
 	}
 	st := LoadState(x.StatePath)
-	todo, small := x.queue(assets, st)
-	sum.Skipped = len(small)
-	if !dry {
-		for _, a := range small {
-			st[a.ID] = Entry{Result: "skipped", Note: fmt.Sprintf("%.1f Mbps", a.Mbps()), Path: a.Path, At: time.Now()}
-		}
-	}
+	todo := x.queue(assets, st)
 	if dry {
 		var total int64
 		for _, a := range todo {
@@ -203,7 +198,7 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 			x.Logf("%8s  %5.1f Mbps  %s  %s", Human(a.Size), a.Mbps(), a.Owner, a.Path)
 		}
 		sum.Left = len(todo)
-		x.Logf("%d videos to treat (%s), %d skipped as already small", len(todo), Human(total), sum.Skipped)
+		x.Logf("%d videos to check (%s)", len(todo), Human(total))
 		return sum, nil
 	}
 	if err := st.Save(x.StatePath); err != nil {
@@ -270,20 +265,17 @@ func (x *Runner) Run(ctx context.Context, limit int, dry bool) (Summary, error) 
 	return sum, nil
 }
 
-// queue splits the candidates not yet settled in st into the videos to treat and those
-// already small enough to skip.
-func (x *Runner) queue(assets []Asset, st State) (todo, small []Asset) {
+// queue lists the candidates not yet settled in st. Bitrate is judged later by
+// ffprobe on the file: Immich's duration can be wrong (50x too long on Sony
+// XAVC clips), which made large videos look already small.
+func (x *Runner) queue(assets []Asset, st State) (todo []Asset) {
 	for _, a := range assets {
 		if e, seen := st[a.ID]; seen && (e.Result != "failed" || e.Tries >= maxTries) {
 			continue
 		}
-		if m := a.Mbps(); m > 0 && m < x.Cfg.MinMbps {
-			small = append(small, a)
-			continue
-		}
 		todo = append(todo, a)
 	}
-	return todo, small
+	return todo
 }
 
 // Pending counts the videos a run would still treat, and their total size.
@@ -292,7 +284,7 @@ func (x *Runner) Pending(ctx context.Context) (n int, size int64, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	todo, _ := x.queue(assets, LoadState(x.StatePath))
+	todo := x.queue(assets, LoadState(x.StatePath))
 	for _, a := range todo {
 		size += a.Size
 	}

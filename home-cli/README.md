@@ -196,7 +196,8 @@ is ~10 Mbps). `home immich compress` (and the `home-videos` job, whenever the Ma
 each untreated video on the Mac, where x265 is fast, typically by 70–80%:
 
 1. fetch the original over SSH and check it against Immich's checksum;
-2. skip it when already small (`min_mbps`), already treated, or not a video;
+2. skip it when already small (`min_mbps`, measured with ffprobe: Immich's
+   duration can be wrong), already treated, or not a video;
 3. re-encode with x265 (`crf`, `preset`; HDR, bit depth, audio, date,
    location and camera kept; Live Photo clips and external libraries skipped);
 4. confirm the result: full decode without errors, same length, video and

@@ -89,26 +89,22 @@ func TestEncodeArgs(t *testing.T) {
 }
 
 func TestQueue(t *testing.T) {
-	x := &Runner{Cfg: homecfg.Immich{MinMbps: 4}}
+	x := &Runner{}
 	assets := []Asset{
 		{ID: "seen", Size: 100e6, DurationMS: 10e3},
 		{ID: "retry", Size: 100e6, DurationMS: 10e3},   // failed once: tried again
 		{ID: "gave-up", Size: 100e6, DurationMS: 10e3}, // failed maxTries times
 		{ID: "big", Size: 100e6, DurationMS: 10e3},     // 80 Mbps
-		{ID: "small", Size: 1e6, DurationMS: 10e3},     // 0.8 Mbps
-		{ID: "unknown", Size: 1e6},                     // no duration: treated
+		{ID: "small", Size: 1e6, DurationMS: 10e3},     // low bitrate per Immich: still probed
 	}
-	todo, small := x.queue(assets, State{"seen": {Result: "done"}, "retry": {Result: "failed", Tries: 1}, "gave-up": {Result: "failed", Tries: maxTries}})
+	todo := x.queue(assets, State{"seen": {Result: "done"}, "retry": {Result: "failed", Tries: 1}, "gave-up": {Result: "failed", Tries: maxTries}})
 	ids := func(as []Asset) (s []string) {
 		for _, a := range as {
 			s = append(s, a.ID)
 		}
 		return
 	}
-	if got := ids(todo); !slices.Equal(got, []string{"retry", "big", "unknown"}) {
+	if got := ids(todo); !slices.Equal(got, []string{"retry", "big", "small"}) {
 		t.Errorf("todo = %v", got)
-	}
-	if got := ids(small); !slices.Equal(got, []string{"small"}) {
-		t.Errorf("small = %v", got)
 	}
 }
