@@ -13,7 +13,7 @@
 | `treasuredash` | treasuredash | `treasuredash.env` |
 | `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `filebrowser`, `media`, `bentopdf`, `excalidraw`, `rustpad`, `ntfy` | | — |
+| `media`, `bentopdf`, `excalidraw`, `rustpad`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
 rules are in [secrets.md](secrets.md).
@@ -38,7 +38,6 @@ Tunnel name: `ab18-localstack` · Public ingress is declared in `cloud/tunnels/a
 | Subdomain | Service |
 |---|---|
 | `backup.ab18.in` | kopia |
-| `files.ab18.in` | filebrowser |
 | `jelly.ab18.in` | jellyfin |
 | `proxy.ab18.in` | traefik dashboard |
 | `sync.ab18.in` | syncthing |
@@ -273,7 +272,6 @@ immich-server, immich_machine_learning
 kopia
 vaultwarden
 syncthing
-filebrowser
 jellyfin
 bentopdf
 excalidraw

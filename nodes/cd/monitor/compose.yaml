@@ -44,7 +44,6 @@ services:
       - jelly.ab18.in:10.10.10.11
       - backup.ab18.in:10.10.10.11
       - sync.ab18.in:10.10.10.11
-      - files.ab18.in:10.10.10.11
       - treasuredash.ab18.in:10.10.10.11
       - term.ab18.in:10.10.10.11
       - draw.ab18.in:10.10.10.11
