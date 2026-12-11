@@ -4,20 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A GitOps homelab monorepo. Two physical nodes (`ab` at 10.10.10.11, `cd` at 10.10.10.12) each run a set of Docker Compose stacks. Nodes have **no git checkout and no agent**: CI publishes one bundle per node (`ghcr.io/ashishbhatiya18/node-<node>`), and the `home` CLI on the Mac (`home-cli/`) deploys it over SSH — manually with `home deploy`, or automatically from its background job.
+A GitOps homelab monorepo. Two physical nodes (`ab` at 10.10.10.11, `cd` at 10.10.10.12) each run a set of Docker Compose stacks. Nodes have **no git checkout and no agent**: CI publishes one bundle per node (`ghcr.io/ashishbhatiya18/node-<node>`), and the `home` CLI on the Mac deploys it over SSH — manually with `home deploy`, or automatically from its background job.
 
 Directory layout:
 - `nodes/<node>/<stack>/compose.yaml` — one stack per subdirectory, one file per stack
 - `nodes/<node>/node.conf` — the node's start order (`ORDER=(…)`) and Docker networks (`network <name> <driver> [args…]`)
 - `nodes/node.sh` — shared lifecycle script, shipped in every bundle next to the stacks: `start|stop|restart|recreate [stack…]`, `down <stack>`, `status`, `order`, `list`, `compose <stack> <args…>`. Every stack operation (by `home` or by hand) goes through it.
 - `scripts/bundle.Dockerfile` — the node bundle (FROM scratch: `/stacks` = `nodes/<node>/` + `node.sh`)
-- `home-cli/` — the `home` CLI (deploys, stack ops, node upgrades, backups, Authelia users and OIDC clients via `home auth`); released as `home-cli-v*` tags to the Homebrew tap; its `home-videos` job re-encodes, whenever the Mac is charging, Immich's videos on the Mac and replaces them on cd (`home immich`, `immich:` in config.yaml)
-- `down-cli/` — the `down` downloader CLI (magnets, torrents, YouTube, URLs; cleans up after); released as `down-cli-v*` tags to the Homebrew tap (Mac) and as GitHub release binaries that `down-cli/install.sh` installs natively on node ab
 - `cloud/` — Cloudflare tunnels, ingress routes and DNS, applied with `home cloud`
+
+## CLIs (separate repo)
+
+The `home` CLI (deploys, stack ops, node upgrades, backups, Authelia users and OIDC clients via `home auth`; its `home-videos` job re-encodes Immich's videos on the Mac while it charges) and the `down` downloader live in `ashishbhatiya18/cli` (`~/Projects/cli`), with otelgenie and webtty (the server behind term.ab18.in; this repo keeps only its stack and a Dockerfile that packages its release). Each ships as `<cli>-vX.Y.Z` GitHub releases (plain executables) and Homebrew formulas in `ashishbhatiya18/homebrew-tap`. `down` is installed natively on the nodes with `curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh`.
 
 ## Nodes and stacks
 
-**Node ab** (amd64, primary): network (traefik + cloudflared + authelia + tailscale + crowdsec: attack detection from Traefik's, Authelia's and Vaultwarden's logs and cd's agent, report-only, alerts via ntfy; its API at crowdsec.ab18.in, LAN/Tailscale only), data (postgres + redis), immich, kopia, vaultwarden, media (jellyfin), syncthing, localstack (heartbeat), excalidraw, rustpad, bentopdf, webtty (term.ab18.in: browser terminal with Claude, agy and shell tabs over SSH to a locked-down host user), treasuredash, ntfy (push notifications, public at ntfy.ab18.in with its own token auth). Outside the stacks, the `down` CLI is installed natively in `/usr/local/bin` (`down-cli/install.sh`).
+**Node ab** (amd64, primary): network (traefik + cloudflared + authelia + tailscale + crowdsec: attack detection from Traefik's, Authelia's and Vaultwarden's logs and cd's agent, report-only, alerts via ntfy; its API at crowdsec.ab18.in, LAN/Tailscale only), data (postgres + redis), immich, kopia, vaultwarden, media (jellyfin), syncthing, localstack (heartbeat), excalidraw, rustpad, bentopdf, webtty (term.ab18.in: browser terminal with Claude, agy and shell tabs over SSH to a locked-down host user), treasuredash, ntfy (push notifications, public at ntfy.ab18.in with its own token auth). Outside the stacks, the `down` CLI is installed natively in `/usr/local/bin` (installed and upgraded by its `install.sh`, see "CLIs" above).
 
 **Node cd** (ARM, Raspberry Pi 4): network (traefik + cloudflared: cd's only tunnel, every public hostname through Traefik + tailscale + dnsdist → blocky: DNS for the LAN and Tailscale at 10.10.10.12 + crowdsec agent reporting to ab's), localstack (heartbeat), monitor (gatus: health checks for both nodes, alerts via ntfy), citrusdental, nikview (api.nikview.com), smiledesign.
 
@@ -47,7 +49,7 @@ home deploy <node> --rollback                    # previous release
 home jobs                                        # the background deploy job does this every 15 min
 ```
 
-(`home` names the nodes `dietpi-l` = ab and `dietpi` = cd.) Images are never built on a node: stacks use `image:` only; custom images (kopia, webtty) are built by their own workflows. Third-party images are pinned `tag@sha256:…`; Dependabot (`.github/dependabot.yml`, daily) opens PRs to bump them and Gatus nags every 12h while any are open. Own `ghcr.io/ashishbhatiya18/*` images stay on tags and update with `home stack update`, except nikview: pinned, and re-pinned by its CI through `image-bump.yml` (a `repository_dispatch`), so a push to nikview's main is live on cd within minutes. Traefik reads Docker through `socket-proxy` (read-only API) in each network stack, never the socket.
+(`home` names the nodes `dietpi-l` = ab and `dietpi` = cd.) Images are never built on a node: stacks use `image:` only; custom images (kopia, webtty) are built by their own workflows; webtty's wraps a release executable from the cli repo (bump `VERSION` in `nodes/ab/webtty/Dockerfile`). Third-party images are pinned `tag@sha256:…`; Dependabot (`.github/dependabot.yml`, daily) opens PRs to bump them and Gatus nags every 12h while any are open. Own `ghcr.io/ashishbhatiya18/*` images stay on tags and update with `home stack update`, except nikview: pinned, and re-pinned by its CI through `image-bump.yml` (a `repository_dispatch`), so a push to nikview's main is live on cd within minutes. Traefik reads Docker through `socket-proxy` (read-only API) in each network stack, never the socket.
 
 On a node, by hand: `~/localstack/stacks/node.sh start|stop|restart|status [stack…]`. Each node's `/home/dietpi/localstack/` holds exactly: `stacks/` (deployed files, with `.release`), `releases/` (extracted bundles), `data/` (state) and `secrets/`.
 

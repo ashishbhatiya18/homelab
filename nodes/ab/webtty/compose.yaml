@@ -1,6 +1,7 @@
 services:
   webtty:
-    # Built by .github/workflows/build-webtty.yml from this directory
+    # Built by .github/workflows/build-webtty.yml from a webtty release of
+    # ashishbhatiya18/cli (Dockerfile: VERSION). Source lives in that repo.
     # (FROM scratch static Rust binary connecting via SSH to a locked-down
     # host user on node ab). Served at term.ab18.in.
     image: ghcr.io/ashishbhatiya18/webtty:latest

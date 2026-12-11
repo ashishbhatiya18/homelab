@@ -1,9 +1,0 @@
-/home
-/dist/
-*.test
-# never commit keys, snapshots or local state
-*.age
-*.dump
-recipients.txt
-state.json
-.env

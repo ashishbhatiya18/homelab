@@ -1,15 +1,14 @@
-# Builds nodes/ab/webtty into ghcr.io/ashishbhatiya18/webtty so node ab
-# only pulls the prebuilt FROM scratch image.
+# Builds ghcr.io/ashishbhatiya18/webtty (:latest, :<webtty version>) from the
+# webtty release that nodes/ab/webtty/Dockerfile names (VERSION), so node ab
+# only pulls a prebuilt FROM scratch image. webtty itself is built and
+# released in ashishbhatiya18/cli.
 name: Build webtty
 
 on:
   push:
     branches: [main]
     paths:
-      - nodes/ab/webtty/**
-      - "!nodes/ab/webtty/compose.yaml"
-      - "!nodes/ab/webtty/README.md"
-      - "!nodes/ab/webtty/scripts/**"
+      - nodes/ab/webtty/Dockerfile
       - .github/workflows/build-webtty.yml
   workflow_dispatch:
 
@@ -25,6 +24,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: webtty version
+        run: echo "VERSION=$(sed -n 's/^ARG VERSION=//p' nodes/ab/webtty/Dockerfile)" >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -44,6 +46,6 @@ jobs:
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:${{ env.VERSION }}
           cache-from: type=gha,scope=webtty
           cache-to: type=gha,mode=max,scope=webtty

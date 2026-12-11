@@ -258,6 +258,16 @@ same lifecycle by hand.
 
 ---
 
+## Optional — the `down` CLI on the node
+
+Not a stack: `down` (downloads, in [`ashishbhatiya18/cli`](https://github.com/ashishbhatiya18/cli/tree/main/down)) runs natively. Install or upgrade it, with aria2, ffmpeg, 7zip, yt-dlp and deno, in `/usr/local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ashishbhatiya18/cli/main/down/install.sh | sh
+```
+
+---
+
 ## Phase 6 — Verify all containers
 
 ```sh
