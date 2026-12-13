@@ -46,10 +46,18 @@ services:
       SECRET_KEY_FILE: /run/secrets/api_secret_key
       DATABASE_URL_FILE: /run/secrets/api_database_url
       OPENAI_API_KEY_FILE: /run/secrets/api_openai_api_key
+      # WhatsApp through MSG91: marketing campaigns, appointment confirmations
+      # and reminders (switched on per type in the admin, Settings > WhatsApp).
+      # Inbound webhook (STOP opt-outs): https://api.citrusdental.in/webhooks/msg91/<token>
+      MSG91_WA_NUMBER: "918369780498"
+      MSG91_AUTHKEY_FILE: /run/secrets/api_msg91_authkey
+      MSG91_WEBHOOK_TOKEN_FILE: /run/secrets/api_msg91_webhook_token
     secrets:
       - api_secret_key
       - api_database_url
       - api_openai_api_key
+      - api_msg91_authkey
+      - api_msg91_webhook_token
     volumes:
       - /home/dietpi/localstack/data/cdstack_data:/app/files:ro
       # Smile design writes patient photos here; the rest of the tree stays read-only.
@@ -109,6 +117,10 @@ secrets:
     file: /home/dietpi/localstack/secrets/api/database_url
   api_openai_api_key:
     file: /home/dietpi/localstack/secrets/api/openai_api_key
+  api_msg91_authkey:
+    file: /home/dietpi/localstack/secrets/api/msg91_authkey
+  api_msg91_webhook_token:
+    file: /home/dietpi/localstack/secrets/api/msg91_webhook_token
   peripheral_slack_access_token:
     file: /home/dietpi/localstack/secrets/peripheral/slack_access_token
   peripheral_google_api_key:
