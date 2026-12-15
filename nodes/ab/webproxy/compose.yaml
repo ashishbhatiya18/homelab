@@ -1,0 +1,78 @@
+# Extensible reverse proxy for external websites that are blocked or unreachable
+# from clients (e.g. hugproxy.ab18.in -> https://huggingface.co).
+#
+# Each site gets:
+#   - a secret path prefix file in /home/dietpi/localstack/secrets/webproxy/<site>_prefix
+#   - a template in config/templates/<site>.conf.template
+#   - a Host() rule on Traefik below + a route in cloud/tunnels/ab18-localstack.yaml
+#
+# Secrets (docs/secrets.md):
+#   /home/dietpi/localstack/secrets/webproxy/hugproxy_prefix
+services:
+  webproxy:
+    image: nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+    container_name: webproxy
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/cache/nginx:mode=1777
+      - /etc/nginx/conf.d:mode=1777
+    restart: always
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        for f in /run/secrets/*; do
+          [ -f "$$f" ] || continue
+          val=$$(tr -d '\r\n' < "$$f" | sed 's:^/*::; s:/*$$::')
+          if [ -z "$$val" ]; then
+            echo "error: empty secret $$f" >&2
+            exit 1
+          fi
+          var=$$(basename "$$f" | tr '[:lower:]-' '[:upper:]_')
+          export "$$var=$$val"
+        done
+        ns=$$(awk '/^nameserver[ \t]+/{print $$2}' /etc/resolv.conf | tr '\n' ' ')
+        echo "resolver $${ns:-127.0.0.11} valid=300s ipv6=off;" > /tmp/resolver.conf
+        exec /docker-entrypoint.sh nginx -g 'daemon off;'
+    environment:
+      TZ: Asia/Kolkata
+      NGINX_ENVSUBST_FILTER: "_PREFIX$$"
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/snippets:/etc/nginx/snippets:ro
+      - ./config/templates:/etc/nginx/templates:ro
+    secrets:
+      - hugproxy_prefix
+    networks:
+      - network-layer
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=internal_bridge
+      - traefik.http.routers.hugproxy.rule=Host(`hugproxy.ab18.in`)
+      - traefik.http.routers.hugproxy.middlewares=webproxy-ratelimit
+      - traefik.http.routers.hugproxy.service=webproxy
+      - traefik.http.services.webproxy.loadbalancer.server.port=8080
+      - traefik.http.middlewares.webproxy-ratelimit.ratelimit.average=300
+      - traefik.http.middlewares.webproxy-ratelimit.ratelimit.burst=600
+      - traefik.http.middlewares.webproxy-ratelimit.ratelimit.period=1m
+
+secrets:
+  hugproxy_prefix:
+    file: /home/dietpi/localstack/secrets/webproxy/hugproxy_prefix
+
+networks:
+  network-layer:
+    name: internal_bridge
+    external: true

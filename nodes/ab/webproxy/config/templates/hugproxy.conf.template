@@ -1,0 +1,23 @@
+# Hugging Face proxy: https://hugproxy.ab18.in/<secret>/... -> https://huggingface.co/...
+server {
+    listen 8080;
+    server_name hugproxy.ab18.in;
+
+    set $upstream_target_host "huggingface.co";
+
+    location ~ "^/${HUGPROXY_PREFIX}(/.*)$" {
+        rewrite "^/${HUGPROXY_PREFIX}(/.*)$" "$1" break;
+        include /etc/nginx/snippets/proxy_site.conf;
+    }
+
+    location = /${HUGPROXY_PREFIX} {
+        rewrite "^/${HUGPROXY_PREFIX}$" "/" break;
+        include /etc/nginx/snippets/proxy_site.conf;
+    }
+
+    include /etc/nginx/snippets/redirect_follow.conf;
+
+    location / {
+        return 404;
+    }
+}
