@@ -21,6 +21,8 @@ services:
       - ALL
     volumes:
       - nfs-data:/data
+      # v4: re-downloadable data (reverse geocoding next), on ab's local disk.
+      - /home/dietpi/localstack/data/immich_cache:/cache
       - /etc/localtime:/etc/localtime:ro
     networks:
       - network-layer
