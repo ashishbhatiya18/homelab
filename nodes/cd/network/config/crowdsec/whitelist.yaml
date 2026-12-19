@@ -9,3 +9,6 @@ whitelist:
     - 11.11.11.0/24
     - 100.64.0.0/10
     - fd7a:115c:a1e0::/48
+    # MSG91's WhatsApp webhooks (api.citrusdental.in/webhooks/msg91): one POST per
+    # delivery report and reply, thousands per campaign, which reads like a flood.
+    - 34.100.132.154/32
