@@ -90,7 +90,7 @@ services:
       - AGENT_USERNAME=cd
       - COLLECTIONS=crowdsecurity/traefik
       # Search engines' crawlers (checked by reverse DNS) are never banned.
-      - PARSERS=crowdsecurity/seo-bots-whitelist
+      - POSTOVERFLOWS=crowdsecurity/seo-bots-whitelist
       # Hub upgrades would write through the image's read-only data links;
       # scenarios and parsers update with the image (Dependabot) instead.
       - NO_HUB_UPGRADE=true

@@ -64,7 +64,7 @@ services:
     environment:
       - COLLECTIONS=crowdsecurity/traefik LePresidente/authelia Dominic-Wagner/vaultwarden
       # Search engines' crawlers (checked by reverse DNS) are never banned.
-      - PARSERS=crowdsecurity/seo-bots-whitelist
+      - POSTOVERFLOWS=crowdsecurity/seo-bots-whitelist
       # Hub upgrades would write through the image's read-only data links;
       # scenarios and parsers update with the image (Dependabot) instead.
       - NO_HUB_UPGRADE=true
