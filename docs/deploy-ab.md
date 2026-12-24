@@ -28,6 +28,7 @@ Tunnel name: `ab18-localstack` · Public ingress is declared in `cloud/tunnels/a
 |---|---|
 | `id.ab18.in` | authelia (passkey login, OIDC) |
 | `draw.ab18.in` | excalidraw |
+| `gym.ab18.in` | opengym (workout tracker; create `data/opengym` owned by 1000 first) |
 | `pad.ab18.in` | rustpad |
 | `pdf.ab18.in` | bentopdf |
 | `photos.ab18.in` | immich-server |

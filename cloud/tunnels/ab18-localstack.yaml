@@ -20,6 +20,7 @@ defaults:
     originServerName: '{host}'
 ingress:
   - draw.ab18.in
+  - gym.ab18.in
   - id.ab18.in
   - pad.ab18.in
   - pdf.ab18.in
