@@ -1,13 +1,14 @@
 # Excaliself (github.com/maciekzygmunt/excaliself): Excalidraw with accounts,
 # folders, search and live collaboration, at draw.ab18.in.
-# Guarded by Authelia (`auth` middleware) and by its own login: the first
-# visitor creates the admin at /setup.
+# Guarded by Authelia (`auth` middleware). Its own login is Authelia too
+# (OIDC client `excaliself`, passwords off): the first sign-in becomes admin.
 # PostgreSQL: database and role `excaliself` on the data stack's postgres;
 # drawings live there (no volume of its own).
 # Secrets (docs/secrets.md): the app reads no *_FILE variables, so they are in
 # secrets/excalidraw.env:
 #   DATABASE_URL='postgres://excaliself:<password>@postgres:5432/excaliself?sslmode=disable'
 #   BETTER_AUTH_SECRET='<64 hex chars>'
+#   OIDC_CLIENT_SECRET='<from home auth client add excaliself --redirect https://draw.ab18.in/api/auth/callback/oidc>'
 services:
   excalidraw:
     # Docker Hub copy of ghcr.io/maciekzygmunt/excaliself (the ghcr pull stalled on ab).
@@ -25,6 +26,10 @@ services:
     # Health: the image's own check (GET /api/health: serving and Postgres reachable).
     environment:
       BASE_URL: https://draw.ab18.in
+      OIDC_ISSUER: https://id.ab18.in
+      OIDC_CLIENT_ID: excaliself
+      OIDC_NAME: Authelia
+      SSO_ONLY: "true"
     env_file:
       - /home/dietpi/localstack/secrets/excalidraw.env
     networks:

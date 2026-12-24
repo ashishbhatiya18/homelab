@@ -13,7 +13,7 @@
 | `treasuredash` | treasuredash | `treasuredash.env` |
 | `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `excalidraw` | excalidraw | `excalidraw.env` (`nodes/ab/excalidraw/setup-secrets.sh`) |
+| `excalidraw` | excalidraw | `excalidraw.env` (`nodes/ab/excalidraw/setup-secrets.sh`, then `OIDC_CLIENT_SECRET` from `home auth client add excaliself`) |
 | `media`, `bentopdf`, `rustpad`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
@@ -28,7 +28,7 @@ Tunnel name: `ab18-localstack` · Public ingress is declared in `cloud/tunnels/a
 | Subdomain | Service |
 |---|---|
 | `id.ab18.in` | authelia (passkey login, OIDC) |
-| `draw.ab18.in` | excalidraw (Excaliself: own login behind Authelia; first visitor is admin) |
+| `draw.ab18.in` | excalidraw (Excaliself: behind Authelia, signs in with Authelia OIDC client `excaliself`, passwords off; first sign-in is admin) |
 | `gym.ab18.in` | opengym (workout tracker; create `data/opengym` owned by 1000 first) |
 | `pad.ab18.in` | rustpad |
 | `pdf.ab18.in` | bentopdf |
