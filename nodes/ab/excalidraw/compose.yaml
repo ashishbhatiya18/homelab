@@ -1,36 +1,44 @@
+# Excaliself (github.com/maciekzygmunt/excaliself): Excalidraw with accounts,
+# folders, search and live collaboration, at draw.ab18.in.
+# Guarded by Authelia (`auth` middleware) and by its own login: the first
+# visitor creates the admin at /setup.
+# PostgreSQL: database and role `excaliself` on the data stack's postgres;
+# drawings live there (no volume of its own).
+# Secrets (docs/secrets.md): the app reads no *_FILE variables, so they are in
+# secrets/excalidraw.env:
+#   DATABASE_URL='postgres://excaliself:<password>@postgres:5432/excaliself?sslmode=disable'
+#   BETTER_AUTH_SECRET='<64 hex chars>'
 services:
   excalidraw:
-    # No version tags upstream (only latest and per-commit sha-*): pinned by digest alone.
-    image: excalidraw/excalidraw@sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9
+    # Docker Hub copy of ghcr.io/maciekzygmunt/excaliself (the ghcr pull stalled on ab).
+    image: maciekzygmunt/excaliself:0.22.0@sha256:3817d60b93691902bae4892a92ad9075ad347228b872f1b6c5715f159e6aeb4c
     container_name: excalidraw
-    # nginx: root master that switches its workers to nginx; just that.
+    user: "1000:1000"
     read_only: true
     tmpfs:
-      - /var/cache/nginx
-      - /var/run
       - /tmp
     cap_drop:
       - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
     security_opt:
       - no-new-privileges:true
     restart: always
-    stdin_open: true
-    healthcheck:
-      disable: true
+    # Health: the image's own check (GET /api/health: serving and Postgres reachable).
     environment:
-      NODE_ENV: production
+      BASE_URL: https://draw.ab18.in
+    env_file:
+      - /home/dietpi/localstack/secrets/excalidraw.env
     networks:
       - network-layer
+      - data-layer
     labels:
-      - hardening.root=nginx master switches its workers to nginx; only CHOWN, SETUID, SETGID
       - traefik.enable=true
+      - traefik.docker.network=internal_bridge
       - traefik.http.routers.draw.rule=Host(`draw.ab18.in`)
       - traefik.http.routers.draw.middlewares=auth
+      - traefik.http.services.draw.loadbalancer.server.port=3000
 networks:
   network-layer:
     name: internal_bridge
+    external: true
+  data-layer:
     external: true

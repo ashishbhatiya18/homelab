@@ -13,7 +13,8 @@
 | `treasuredash` | treasuredash | `treasuredash.env` |
 | `webtty` | webtty | `webtty/ssh_key` (SSH key for the host user; see `nodes/ab/webtty/README.md`) |
 | `syncthing` | syncthing | `syncthing/` (its identity; config gitignored) |
-| `media`, `bentopdf`, `excalidraw`, `rustpad`, `ntfy` | | — |
+| `excalidraw` | excalidraw | `excalidraw.env` (`nodes/ab/excalidraw/setup-secrets.sh`) |
+| `media`, `bentopdf`, `rustpad`, `ntfy` | | — |
 
 Paths are relative to `/home/dietpi/localstack/secrets/`; the layout and its
 rules are in [secrets.md](secrets.md).
@@ -27,7 +28,7 @@ Tunnel name: `ab18-localstack` · Public ingress is declared in `cloud/tunnels/a
 | Subdomain | Service |
 |---|---|
 | `id.ab18.in` | authelia (passkey login, OIDC) |
-| `draw.ab18.in` | excalidraw |
+| `draw.ab18.in` | excalidraw (Excaliself: own login behind Authelia; first visitor is admin) |
 | `gym.ab18.in` | opengym (workout tracker; create `data/opengym` owned by 1000 first) |
 | `pad.ab18.in` | rustpad |
 | `pdf.ab18.in` | bentopdf |
@@ -234,7 +235,7 @@ echo "DATABASE_URL='postgres://treasuredash:<password>@postgres:5432/treasuredas
   network/crowdsec_bouncer_key
   network/authelia/               (home auth)
   syncthing/                      (Syncthing's identity: cert, key, device id)
-  treasuredash.env
+  excalidraw.env                  treasuredash.env
   vaultwarden/admin_token         vaultwarden/database_url
   vaultwarden/authelia_client_secret
 ```
