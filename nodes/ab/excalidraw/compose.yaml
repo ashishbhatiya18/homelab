@@ -1,49 +1,82 @@
-# Excaliself (github.com/maciekzygmunt/excaliself): Excalidraw with accounts,
-# folders, search and live collaboration, at draw.ab18.in.
-# Guarded by Authelia (`auth` middleware). Its own login is Authelia too
-# (OIDC client `excaliself`, passwords off): the first sign-in becomes admin.
-# PostgreSQL: database and role `excaliself` on the data stack's postgres;
-# drawings live there (no volume of its own).
-# Secrets (docs/secrets.md): the app reads no *_FILE variables, so they are in
-# secrets/excalidraw.env:
-#   DATABASE_URL='postgres://excaliself:<password>@postgres:5432/excaliself?sslmode=disable'
-#   BETTER_AUTH_SECRET='<64 hex chars>'
-#   OIDC_CLIENT_SECRET='<from home auth client add excaliself --redirect https://draw.ab18.in/api/auth/callback/oidc>'
+# ExcaliDash (github.com/ZimengXiong/ExcaliDash): Excalidraw with a dashboard
+# of drawings, collections and live collaboration, at draw.ab18.in.
+# Login is Authelia only (`auth` middleware): the app's own accounts are off
+# (AUTH_MODE=disabled).
+# State in /home/dietpi/localstack/data/excalidash/prisma (owned by the
+# image's user, 1001:65533; create it first): the SQLite database, images
+# included, and the JWT and CSRF secrets the backend generates on first start.
 services:
-  excalidraw:
-    # Docker Hub copy of ghcr.io/maciekzygmunt/excaliself (the ghcr pull stalled on ab).
-    image: maciekzygmunt/excaliself:0.22.0@sha256:3817d60b93691902bae4892a92ad9075ad347228b872f1b6c5715f159e6aeb4c
-    container_name: excalidraw
-    user: "1000:1000"
-    read_only: true
-    tmpfs:
-      - /tmp
+  backend:
+    image: zimengxiong/excalidash-backend:0.8.0@sha256:ce802547c47a65dbd6184513cb0d04f7e9216cb17120f68e350cf6cb6f412fbf
+    container_name: excalidash-backend
+    # The image's own user: /app belongs to it.
+    user: "1001:65533"
+    # Not read-only: the entrypoint deletes and recreates /app/dist/generated
+    # (the prebuilt database client) at every start, so it can't be a mount.
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     restart: always
-    # Health: the image's own check (GET /api/health: serving and Postgres reachable).
     environment:
-      BASE_URL: https://draw.ab18.in
-      OIDC_ISSUER: https://id.ab18.in
-      OIDC_CLIENT_ID: excaliself
-      OIDC_NAME: Authelia
-      SSO_ONLY: "true"
-    env_file:
-      - /home/dietpi/localstack/secrets/excalidraw.env
+      NODE_ENV: production
+      PORT: "8000"
+      AUTH_MODE: disabled
+      DATABASE_PROVIDER: sqlite
+      DATABASE_URL: file:/app/prisma/dev.db
+      FRONTEND_URL: https://draw.ab18.in
+      # Behind Traefik and the frontend's nginx, both on private networks.
+      TRUST_PROXY: "true"
+    volumes:
+      - /home/dietpi/localstack/data/excalidash/prisma:/app/prisma
     networks:
+      - excalidash
+    labels:
+      - hardening.writable=the entrypoint replaces /app/dist/generated (its database client) at every start
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # nginx: the web app, proxying /api and /socket.io to the backend.
+  frontend:
+    image: zimengxiong/excalidash-frontend:0.8.0@sha256:73309deaf8006bca9c0e6e8783233b6c19a64dbc5d5fe74b9867f9eca0ad049a
+    container_name: excalidraw
+    user: "101:101"
+    read_only: true
+    tmpfs:
+      # The entrypoint renders nginx.conf into /tmp.
+      - /tmp
+      - /var/cache/nginx:uid=101,gid=101
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: always
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: excalidash-backend:8000
+    networks:
+      - excalidash
       - network-layer
-      - data-layer
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     labels:
       - traefik.enable=true
       - traefik.docker.network=internal_bridge
       - traefik.http.routers.draw.rule=Host(`draw.ab18.in`)
       - traefik.http.routers.draw.middlewares=auth
-      - traefik.http.services.draw.loadbalancer.server.port=3000
+      - traefik.http.services.draw.loadbalancer.server.port=8080
+
 networks:
+  excalidash:
+    name: excalidash
   network-layer:
     name: internal_bridge
-    external: true
-  data-layer:
     external: true
