@@ -136,6 +136,17 @@ docker exec ntfy ntfy token add --label crowdsec publisher | grep -oE 'tk_[A-Za-
 ~/localstack/stacks/node.sh compose network restart crowdsec
 ```
 
+Traefik's CrowdSec bouncer authenticates with its own key, read by Traefik as
+dietpi. Generate it before the network stack starts (Traefik needs the file;
+until the key is registered the bouncer can't sync and lets traffic through),
+then register it once CrowdSec runs:
+
+```sh
+(umask 077; head -c 32 /dev/urandom | base64 | tr -d "=+/\n" > network/crowdsec_bouncer_key)
+# once CrowdSec is up:
+docker exec -i crowdsec sh -c 'cscli bouncers add traefik-ab --key "$(cat)"' < network/crowdsec_bouncer_key
+```
+
 Authelia (`id.ab18.in`) needs its secrets before the network stack starts. Seed
 them from the Mac (idempotent; it prints the first-login password and the OIDC
 client secrets once):
@@ -220,6 +231,7 @@ echo "DATABASE_URL='postgres://treasuredash:<password>@postgres:5432/treasuredas
   network/cf_dns_api_token        network/ts_auth_key
   network/cloudflared_tunnel_token (owned by 65532)
   network/crowdsec_ntfy_token     (owned by root)
+  network/crowdsec_bouncer_key
   network/authelia/               (home auth)
   syncthing/                      (Syncthing's identity: cert, key, device id)
   treasuredash.env

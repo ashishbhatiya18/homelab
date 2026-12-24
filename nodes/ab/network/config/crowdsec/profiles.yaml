@@ -1,6 +1,5 @@
-# What CrowdSec does with an alert about an IP: a 4h ban decision and an ntfy
-# notification. Nothing enforces decisions yet (no bouncer in Traefik), so for
-# now a ban is only reported.
+# What CrowdSec does with an alert about an IP: a 4h ban decision, enforced by
+# both nodes' Traefik (403 on every public route), and an ntfy notification.
 name: default_ip_remediation
 filters:
   - Alert.Remediation == true && Alert.GetScope() == "Ip"

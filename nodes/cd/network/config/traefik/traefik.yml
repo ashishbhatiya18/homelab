@@ -1,3 +1,10 @@
+experimental:
+  # CrowdSec's bouncer (crowdsec@file, traefik_dynamic.yml): vendored, mounted
+  # from the network stack's traefik-plugins/; never downloaded at start.
+  localPlugins:
+    crowdsec:
+      moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+
 entryPoints:
   websecure:
     address: :443
@@ -11,6 +18,9 @@ entryPoints:
     http:
       tls:
         certResolver: myresolver
+      # Every router on this entrypoint: requests from IPs CrowdSec banned get 403.
+      middlewares:
+        - crowdsec@file
   web:
     address: :80
     forwardedHeaders:

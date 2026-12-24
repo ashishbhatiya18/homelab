@@ -26,6 +26,8 @@ services:
       - ./config/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./config/traefik/traefik_dynamic.yml:/etc/traefik/traefik_dynamic.yaml:ro
       - /home/dietpi/localstack/data/traefik/acme.json:/etc/acme/acme.json
+      # CrowdSec's bouncer plugin, shipped in the bundle (scripts/bundle.Dockerfile).
+      - ./traefik-plugins/crowdsec-bouncer:/plugins-local/src/github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin:ro
     environment:
       - CF_DNS_API_TOKEN_FILE=/run/secrets/cf_dns_api_token
     labels:
@@ -37,6 +39,9 @@ services:
       - com.centurylinklabs.watchtower.enable=false
     secrets:
       - cf_dns_api_token
+      - crowdsec_bouncer_key
+    extra_hosts:
+      - "crowdsec.ab18.in:10.10.10.11" # ab's CrowdSec API, for the bouncer
 
   # The node's Cloudflare tunnel (cd-localstack, cloud/tunnels/cd-localstack.yaml):
   # every public hostname on cd → Traefik. The token is a secret file owned by
@@ -65,7 +70,7 @@ services:
         ipv4_address: 11.11.11.251
   # CrowdSec agent: reads Traefik's log through socket-proxy and sends alerts to
   # ab's CrowdSec (crowdsec.ab18.in, machine cd), which decides, notifies ntfy
-  # and later feeds the bouncers. No local API, so no notification plugins.
+  # and feeds both bouncers. No local API, so no notification plugins.
   # State: data/crowdsec/ (Docker creates it, root-owned).
   crowdsec:
     image: crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
@@ -84,6 +89,8 @@ services:
       - LOCAL_API_URL=https://crowdsec.ab18.in
       - AGENT_USERNAME=cd
       - COLLECTIONS=crowdsecurity/traefik
+      # Search engines' crawlers (checked by reverse DNS) are never banned.
+      - PARSERS=crowdsecurity/seo-bots-whitelist
       # Hub upgrades would write through the image's read-only data links;
       # scenarios and parsers update with the image (Dependabot) instead.
       - NO_HUB_UPGRADE=true
@@ -243,5 +250,7 @@ secrets:
     file: /home/dietpi/localstack/secrets/network/ts_auth_key
   cloudflared_tunnel_token:
     file: /home/dietpi/localstack/secrets/network/cloudflared_tunnel_token
+  crowdsec_bouncer_key: # owned by dietpi: Traefik reads it
+    file: /home/dietpi/localstack/secrets/network/crowdsec_bouncer_key
   crowdsec_agent_password:
     file: /home/dietpi/localstack/secrets/network/crowdsec_agent_password

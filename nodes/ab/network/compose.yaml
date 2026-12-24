@@ -26,6 +26,8 @@ services:
       - ./config/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./config/traefik/traefik_dynamic.yml:/etc/traefik/traefik_dynamic.yaml:ro
       - /home/dietpi/localstack/data/traefik/acme.json:/etc/acme/acme.json
+      # CrowdSec's bouncer plugin, shipped in the bundle (scripts/bundle.Dockerfile).
+      - ./traefik-plugins/crowdsec-bouncer:/plugins-local/src/github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin:ro
     environment:
       - CF_DNS_API_TOKEN_FILE=/run/secrets/cf_dns_api_token
     labels:
@@ -35,10 +37,12 @@ services:
       - com.centurylinklabs.watchtower.enable=false
     secrets:
       - cf_dns_api_token
+      - crowdsec_bouncer_key
   # CrowdSec: reads Traefik's, Authelia's and Vaultwarden's logs through
   # socket-proxy (config/crowdsec/acquis.yaml), detects attacks (scanners,
   # brute force, CVE probes), shares them with CrowdSec's community blocklist
-  # and notifies ntfy. Report-only for now: no bouncer enforces its decisions.
+  # and notifies ntfy. Both nodes' Traefik enforce its bans (the crowdsec@file
+  # bouncer middleware, traefik_dynamic.yml): `cscli bouncers list`.
   # State: data/crowdsec/ (Docker creates it, root-owned). `docker exec crowdsec
   # cscli alerts list` / `cscli decisions list` show what it found; cd's agent
   # sends its alerts here (`cscli machines list`).
@@ -59,6 +63,8 @@ services:
     entrypoint: ["/bin/bash", "-c", "export NTFY_TOKEN=$(cat /run/secrets/ntfy_token) && exec /bin/bash /docker_start.sh"]
     environment:
       - COLLECTIONS=crowdsecurity/traefik LePresidente/authelia Dominic-Wagner/vaultwarden
+      # Search engines' crawlers (checked by reverse DNS) are never banned.
+      - PARSERS=crowdsecurity/seo-bots-whitelist
       # Hub upgrades would write through the image's read-only data links;
       # scenarios and parsers update with the image (Dependabot) instead.
       - NO_HUB_UPGRADE=true
@@ -84,7 +90,7 @@ services:
     labels:
       - hardening.root=the image's default config is root-only; runs without other capabilities
       - hardening.caps=SETUID and SETGID, to start its notification plugins
-      # Its API for cd's agent (and later the bouncers): LAN and Tailscale only
+      # Its API for cd's agent and bouncer: LAN and Tailscale only
       # (no tunnel route); agents and bouncers authenticate themselves.
       - traefik.enable=true
       - traefik.http.routers.crowdsec.rule=Host(`crowdsec.ab18.in`)
@@ -249,5 +255,7 @@ secrets:
     file: /home/dietpi/localstack/secrets/network/ts_auth_key
   cloudflared_tunnel_token:
     file: /home/dietpi/localstack/secrets/network/cloudflared_tunnel_token
+  crowdsec_bouncer_key: # owned by dietpi: Traefik reads it
+    file: /home/dietpi/localstack/secrets/network/crowdsec_bouncer_key
   crowdsec_ntfy_token:
     file: /home/dietpi/localstack/secrets/network/crowdsec_ntfy_token

@@ -95,6 +95,15 @@ sudo cat secrets/network/crowdsec_agent_password | ssh dietpi@10.10.10.11 \
   'docker exec -i crowdsec sh -c "cscli machines add cd --password \"\$(cat)\" -f /dev/null --force"'
 ```
 
+Traefik's CrowdSec bouncer pulls ab's ban decisions with its own key (owned by
+dietpi: Traefik reads it). Generate it here and register it on ab:
+
+```sh
+(umask 077; head -c 32 /dev/urandom | base64 | tr -d "=+/\n" > secrets/network/crowdsec_bouncer_key)
+ssh dietpi@10.10.10.11 'docker exec -i crowdsec sh -c "cscli bouncers add traefik-cd --key \"\$(cat)\""' \
+  < secrets/network/crowdsec_bouncer_key
+```
+
 ### 3b — Citrusdental stack secrets
 
 One secret file per value (`docs/secrets.md`); the api and peripheral read
@@ -147,6 +156,7 @@ The full secrets layout:
     cf_dns_api_token
     cloudflared_tunnel_token  (owned by 65532)
     crowdsec_agent_password   (owned by root)
+    crowdsec_bouncer_key
   localstack.env
   localstack/
   monitor.env

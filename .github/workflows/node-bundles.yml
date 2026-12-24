@@ -51,12 +51,12 @@ jobs:
             echo "nodes=$all" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-          # Shared files (nodes/node.sh, the bundle definition, this
-          # workflow) ship to every node.
-          if grep -qvE '^nodes/[^/]+/' <<< "$files"; then
+          # Shared files (nodes/node.sh, nodes/traefik-plugins/, the bundle
+          # definition, this workflow) ship to every node.
+          if grep -qvE '^nodes/(ab|cd)/' <<< "$files"; then
             echo "nodes=$all" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          nodes=$(grep -oE '^nodes/[^/]+' <<< "$files" | cut -d/ -f2 | sort -u | jq -Rnc '[inputs]')
+          nodes=$(grep -oE '^nodes/(ab|cd)/' <<< "$files" | cut -d/ -f2 | sort -u | jq -Rnc '[inputs]')
           echo "nodes=$nodes" >> "$GITHUB_OUTPUT"
 
   bundle:
