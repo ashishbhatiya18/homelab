@@ -40,8 +40,9 @@ services:
       retries: 3
       start_period: 30s
 
-  # nginx: the web app, proxying /api and /socket.io to the backend.
-  frontend:
+  # nginx: the web app, proxying /api and /socket.io to the backend. Named
+  # excalidraw like the service it replaced, so a deploy swaps the container.
+  excalidraw:
     image: zimengxiong/excalidash-frontend:0.8.0@sha256:73309deaf8006bca9c0e6e8783233b6c19a64dbc5d5fe74b9867f9eca0ad049a
     container_name: excalidraw
     user: "101:101"
