@@ -6,7 +6,7 @@
 services:
   nikview:
     # Pinned; nikview's CI re-pins it after each build (.github/workflows/image-bump.yml).
-    image: ghcr.io/ashishbhatiya18/nikview.com:sha-51b31eb@sha256:cac86d34e49ab8cbec4017b1dfe22c321b75a84fb3c6a71f4d63a8f135aac9c5
+    image: ghcr.io/ashishbhatiya18/nikview.com:sha-4ed6584@sha256:00cc9a7ef8711fabc28e32805040add584b8d43fb212f44e16baa9798a1630e3
     container_name: nikview
     user: "1000:1000"
     cap_drop:
