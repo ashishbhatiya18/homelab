@@ -236,8 +236,8 @@ dnsdist           Up        powerdns/dnsdist-19
 blocky            Up (healthy) spx01/blocky:v0.35.0
 cloudflared       Up        cloudflare/cloudflared:<version>
 crowdsec          Up (healthy) crowdsecurity/crowdsec:<version>
-api               Up        ghcr.io/ashishbhatiya18/citrusdental-admin-api:rewrite
-peripheral        Up        ghcr.io/ashishbhatiya18/citrusdental-admin-peripheral:rewrite
+api               Up        ghcr.io/ashishbhatiya18/citrusdental-admin-api:main
+peripheral        Up        ghcr.io/ashishbhatiya18/citrusdental-admin-peripheral:main
 dockerproxy       Up        ghcr.io/tecnativa/docker-socket-proxy:latest
 arcane            Up        ghcr.io/getarcaneapp/arcane-headless:latest
 ```

@@ -1,6 +1,6 @@
 services:
   api:
-    image: ghcr.io/ashishbhatiya18/citrusdental-admin-api:rewrite
+    image: ghcr.io/ashishbhatiya18/citrusdental-admin-api:main
     container_name: api
     cap_drop:
       - ALL
@@ -76,7 +76,7 @@ services:
       - traefik.http.middlewares.api-ratelimit.ratelimit.burst=20
       - traefik.http.middlewares.api-ratelimit.ratelimit.period=1m
   peripheral:
-    image: ghcr.io/ashishbhatiya18/citrusdental-admin-peripheral:rewrite
+    image: ghcr.io/ashishbhatiya18/citrusdental-admin-peripheral:main
     container_name: peripheral
     cap_drop:
       - ALL
